@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Europa en 10</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #0044aa, #1e90ff);
+        color: white;
+        text-align: center;
+        margin: 0;
+        padding: 0;
+    }
+
+    header {
+        background: #003366;
+        padding: 15px;
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        font-size: 1.2rem;
+        flex-wrap: wrap;
+    }
+
+    #game-container {
+        padding: 20px;
+        max-width: 900px;
+        margin: auto;
+    }
+
+    h1 {
+        color: #ffdd00;
+    }
+
+    .card {
+        background: rgba(255,255,255,0.12);
+        border-radius: 20px;
+        padding: 20px;
+        margin-top: 20px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.4);
+    }
+
+    img {
+        width: 260px;
+        max-width: 90%;
+        border-radius: 15px;
+        margin-top: 15px;
+        background: white;
+    }
+
+    button {
+        background: #ffdd00;
+        color: #003366;
+        border: none;
+        padding: 12px 20px;
+        margin: 10px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 1rem;
+        font-weight: bold;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        transform: scale(1.05);
+        background: white;
+    }
+
+    .hidden {
+        display: none;
+    }
+
+    #result {
+        font-size: 1.3rem;
+        margin-top: 15px;
+        font-weight: bold;
+    }
+
+    #progress-container {
+        width: 80%;
+        background: white;
+        border-radius: 20px;
+        margin: 20px auto;
+        overflow: hidden;
+    }
+
+    #progress-bar {
+        width: 0%;
+        height: 25px;
+        background: #ffdd00;
+        transition: width 0.5s;
+    }
+
+    ul {
+        text-align: left;
+        max-width: 500px;
+        margin: auto;
+    }
+</style>
+</head>
+<body>
+
+<header>
+    <div>⭐ Puntos: <span id="score">0</span></div>
+    <div>⏱ Tiempo: <span id="timer">0</span>s</div>
+    <div>🌍 Nivel: <span id="level">1</span>/25</div>
+</header>
+
+<div id="game-container">
+
+    <h1>🇪🇺 Europa en 10 🇪🇺</h1>
+
+    <div id="start-screen" class="card">
+        <h2>¡Bienvenido!</h2>
+        <p>Adivina países y descubre si pertenecen a la Unión Europea.</p>
+        <button onclick="startGame()">▶ Comenzar</button>
+    </div>
+
+    <div id="game-screen" class="hidden">
+
+        <div id="progress-container">
+            <div id="progress-bar"></div>
+        </div>
+
+        <div class="card">
+            <h2 id="country-title">Nivel</h2>
+            <img id="country-image" src="" alt="País">
+
+            <h3>🔎 Pistas</h3>
+            <ul id="clues"></ul>
+
+            <h3>¿Qué país es?</h3>
+            <div id="country-options"></div>
+
+            <div id="eu-question" class="hidden">
+                <h3>¿Pertenece a la Unión Europea?</h3>
+                <button onclick="checkEU(true)">Sí</button>
+                <button onclick="checkEU(false)">No</button>
+            </div>
+
+            <div id="result"></div>
+
+            <button id="next-btn" class="hidden" onclick="nextLevel()">➡ Siguiente nivel</button>
+        </div>
+    </div>
+
+    <div id="end-screen" class="hidden card">
+        <h2>🎉 ¡Juego terminado!</h2>
+        <p>Puntuación final: <span id="final-score"></span></p>
+        <p>Tiempo total: <span id="final-time"></span> segundos</p>
+        <h3>🌟 ¡Gran trabajo explorando Europa!</h3>
+        <button onclick="location.reload()">🔄 Jugar otra vez</button>
+    </div>
+
+</div>
+
+<script>
+const countries = [
+    {name:"España",eu:true,image:"https://upload.wikimedia.org/wikipedia/commons/9/9a/Flag_of_Spain.svg",clues:["Madrid es su capital","Está en la península ibérica","Se habla español"],options:["España","Italia","Portugal","Francia"]},
+    {name:"Francia",eu:true,image:"https://upload.wikimedia.org/wikipedia/en/c/c3/Flag_of_France.svg",clues:["París es su capital","Tiene la Torre Eiffel","Hace frontera con España"],options:["Francia","Bélgica","Italia","Suiza"]},
+    {name:"Alemania",eu:true,image:"https://upload.wikimedia.org/wikipedia/en/b/ba/Flag_of_Germany.svg",clues:["Berlín es su capital","Está en Europa Central","Celebran el Oktoberfest"],options:["Austria","Alemania","Polonia","Dinamarca"]},
+    {name:"Italia",eu:true,image:"https://upload.wikimedia.org/wikipedia/en/0/03/Flag_of_Italy.svg",clues:["Tiene forma de bota","Roma es su capital","La pizza es famosa"],options:["Italia","Grecia","Portugal","Croacia"]},
+    {name:"Portugal",eu:true,image:"https://upload.wikimedia.org/wikipedia/commons/5/5c/Flag_of_Portugal.svg",clues:["Está junto a España","Lisboa es su capital","Tiene costa atlántica"],options:["Portugal","Irlanda","Suecia","Noruega"]},
+    {name:"Grecia",eu:true,image:"https://upload.wikimedia.org/wikipedia/commons/5/5c/Flag_of_Greece.svg",clues:["Atenas es su capital","Tiene muchas islas","Origen de los Juegos Olímpicos"],options:["Turquía","Grecia","Croacia","Italia"]},
+    {name:"Irlanda",eu:true,image:"https://upload.wikimedia.org/wikipedia/commons/4/45/Flag_of_Ireland.svg",clues:["Dublín es su capital","Su color típico es verde","Es una isla"],options:["Islandia","Irlanda","Reino Unido","Suecia"]},
+    {name:"Suecia",eu:true,image:"https://upload.wikimedia.org/wikipedia/en/4/4c/Flag_of_Sweden.svg",clues:["Está en el norte de Europa","Estocolmo es su capital","Su bandera es azul y amarilla"],options:["Suecia","Noruega","Finlandia","Dinamarca"]},
+    {name:"Finlandia",eu:true,image:"https://upload.wikimedia.org/wikipedia/commons/b/bc/Flag_of_Finland.svg",clues:["Helsinki es su capital","Tiene muchos lagos","Está cerca de Rusia"],options:["Finlandia","Suecia","Islandia","Noruega"]},
+    {name:"Polonia",eu:true,image:"https://upload.wikimedia.org/wikipedia/en/1/12/Flag_of_Poland.svg",clues:["Varsovia es su capital","Está en Europa del Este","Su bandera es blanca y roja"],options:["Croacia","Polonia","Alemania","Austria"]},
+    {name:"Bélgica",eu:true,image:"https://upload.wikimedia.org/wikipedia/commons/6/65/Flag_of_Belgium.svg",clues:["Bruselas es su capital","Famosa por el chocolate","Tiene instituciones de la UE"],options:["Francia","Bélgica","Países Bajos","Luxemburgo"]},
+    {name:"Países Bajos",eu:true,image:"https://upload.wikimedia.org/wikipedia/commons/2/20/Flag_of_the_Netherlands.svg",clues:["Ámsterdam es su capital","Tiene molinos","Famoso por los tulipanes"],options:["Dinamarca","Países Bajos","Bélgica","Alemania"]},
+    {name:"Austria",eu:true,image:"https://upload.wikimedia.org/wikipedia/commons/4/41/Flag_of_Austria.svg",clues:["Viena es su capital","Tiene Alpes","Mozart nació allí"],options:["Suiza","Austria","Alemania","Hungría"]},
+    {name:"Croacia",eu:true,image:"https://upload.wikimedia.org/wikipedia/commons/1/1b/Flag_of_Croatia.svg",clues:["Zagreb es su capital","Tiene costa en el Adriático","Juega bien al fútbol"],options:["Croacia","Serbia","Grecia","Italia"]},
+    {name:"Dinamarca",eu:true,image:"https://upload.wikimedia.org/wikipedia/commons/9/9c/Flag_of_Denmark.svg",clues:["Copenhague es su capital","Es un país nórdico","Bandera roja con cruz blanca"],options:["Suecia","Dinamarca","Noruega","Finlandia"]},
+    {name:"Reino Unido",eu:false,image:"https://upload.wikimedia.org/wikipedia/en/a/ae/Flag_of_the_United_Kingdom.svg",clues:["Londres es su capital","Tiene la bandera Union Jack","Ya no pertenece a la UE"],options:["Irlanda","Reino Unido","Francia","Islandia"]},
+    {name:"Noruega",eu:false,image:"https://upload.wikimedia.org/wikipedia/commons/d/d9/Flag_of_Norway.svg",clues:["Tiene fiordos","Oslo es su capital","No pertenece a la UE"],options:["Suecia","Noruega","Finlandia","Islandia"]},
+    {name:"Suiza",eu:false,image:"https://upload.wikimedia.org/wikipedia/commons/f/f3/Flag_of_Switzerland.svg",clues:["Famosa por el chocolate","Tiene Alpes","Bandera cuadrada"],options:["Austria","Alemania","Suiza","Francia"]},
+    {name:"Islandia",eu:false,image:"https://upload.wikimedia.org/wikipedia/commons/c/ce/Flag_of_Iceland.svg",clues:["Es una isla fría","Tiene volcanes","Reikiavik es su capital"],options:["Islandia","Irlanda","Noruega","Suecia"]},
+    {name:"Serbia",eu:false,image:"https://upload.wikimedia.org/wikipedia/commons/f/ff/Flag_of_Serbia.svg",clues:["Belgrado es su capital","Está en los Balcanes","No pertenece a la UE"],options:["Croacia","Serbia","Grecia","Rumanía"]},
+    {name:"Albania",eu:false,image:"https://upload.wikimedia.org/wikipedia/commons/3/36/Flag_of_Albania.svg",clues:["Su bandera tiene un águila negra","Tirana es su capital","Está en los Balcanes"],options:["Albania","Croacia","Grecia","Serbia"]},
+    {name:"Turquía",eu:false,image:"https://upload.wikimedia.org/wikipedia/commons/b/b4/Flag_of_Turkey.svg",clues:["Bandera roja con luna","Está entre Europa y Asia","Estambul es muy famosa"],options:["Turquía","Grecia","Serbia","Rusia"]},
+    {name:"Ucrania",eu:false,image:"https://upload.wikimedia.org/wikipedia/commons/4/49/Flag_of_Ukraine.svg",clues:["Bandera azul y amarilla","Kiev es su capital","Es un país muy grande"],options:["Polonia","Rusia","Ucrania","Suecia"]},
+    {name:"Rusia",eu:false,image:"https://upload.wikimedia.org/wikipedia/en/f/f3/Flag_of_Russia.svg",clues:["Es el país más grande del mundo","Moscú es su capital","Parte está en Europa"],options:["Ucrania","Rusia","Turquía","Polonia"]},
+    {name:"Marruecos",eu:false,image:"https://upload.wikimedia.org/wikipedia/commons/2/2c/Flag_of_Morocco.svg",clues:["Está en África","Rabat es su capital","Está cerca de España"],options:["Egipto","Turquía","Marruecos","Argelia"]}
+];
+
+let currentLevel = 0;
+let score = 0;
+let seconds = 0;
+let timer;
+
+function startGame() {
+    document.getElementById('start-screen').classList.add('hidden');
+    document.getElementById('game-screen').classList.remove('hidden');
+
+    timer = setInterval(() => {
+        seconds++;
+        document.getElementById('timer').textContent = seconds;
+    }, 1000);
+
+    loadLevel();
+}
+
+function loadLevel() {
+    const country = countries[currentLevel];
+
+    document.getElementById('level').textContent = currentLevel + 1;
+    document.getElementById('country-title').textContent = "Nivel " + (currentLevel + 1);
+    document.getElementById('country-image').src = country.image;
+
+    const cluesList = document.getElementById('clues');
+    cluesList.innerHTML = '';
+
+    country.clues.forEach(clue => {
+        const li = document.createElement('li');
+        li.textContent = clue;
+        cluesList.appendChild(li);
+    });
+
+    const optionsDiv = document.getElementById('country-options');
+    optionsDiv.innerHTML = '';
+
+    country.options.forEach(option => {
+        const btn = document.createElement('button');
+        btn.textContent = option;
+        btn.onclick = () => checkCountry(option);
+        optionsDiv.appendChild(btn);
+    });
+
+    document.getElementById('eu-question').classList.add('hidden');
+    document.getElementById('result').textContent = '';
+    document.getElementById('next-btn').classList.add('hidden');
+
+    updateProgress();
+}
+
+function checkCountry(answer) {
+    const country = countries[currentLevel];
+
+    if(answer === country.name) {
+        score += 10;
+        document.getElementById('score').textContent = score;
+        document.getElementById('result').textContent = '✅ ¡Correcto! +10 puntos';
+    } else {
+        document.getElementById('result').textContent = '❌ Era ' + country.name;
+    }
+
+    document.getElementById('eu-question').classList.remove('hidden');
+}
+
+function checkEU(answer) {
+    const country = countries[currentLevel];
+
+    if(answer === country.eu) {
+        score += 5;
+        document.getElementById('score').textContent = score;
+        document.getElementById('result').textContent += ' | 🇪🇺 +5 puntos';
+    } else {
+        document.getElementById('result').textContent += ' | ❌ Fallaste';
+    }
+
+    document.getElementById('next-btn').classList.remove('hidden');
+}
+
+function nextLevel() {
+    currentLevel++;
+
+    if(currentLevel >= countries.length) {
+        endGame();
+    } else {
+        loadLevel();
+    }
+}
+
+function updateProgress() {
+    const progress = (currentLevel / countries.length) * 100;
+    document.getElementById('progress-bar').style.width = progress + '%';
+}
+
+function endGame() {
+    clearInterval(timer);
+
+    document.getElementById('game-screen').classList.add('hidden');
+    document.getElementById('end-screen').classList.remove('hidden');
+
+    document.getElementById('final-score').textContent = score;
+    document.getElementById('final-time').textContent = seconds;
+}
+</script>
+
+</body>
+</html>
